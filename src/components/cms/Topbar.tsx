@@ -14,8 +14,10 @@ import CMSSidebar from './Sidebar'
 const pageTitles: Record<string, string> = {
   '/dashboard':  'Dashboard',
   '/products':   'Products',
+  '/categories': 'Categories',
   '/orders':     'Orders',
   '/enquiries':  'Enquiries',
+  '/reviews':    'Reviews',
   '/instagram':  'Instagram Sync',
   '/upcoming':   'Coming Soon',
   '/newsletter': 'Newsletter',

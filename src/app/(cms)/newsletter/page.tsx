@@ -9,6 +9,7 @@ import { getSubscribers, exportSubscribersCSV, type Subscriber } from '@/lib/api
 
 export default function NewsletterPage() {
   const [subscribers, setSubscribers] = useState<Subscriber[]>([])
+  const [active, setActive]           = useState(0)
   const [loading, setLoading]         = useState(true)
   const [search, setSearch]           = useState('')
   const [area, setArea]               = useState('')
@@ -23,6 +24,7 @@ export default function NewsletterPage() {
     try {
       const res = await getSubscribers(token, { search, area, status: status as 'active' | 'inactive' | undefined })
       setSubscribers(res.subscribers)
+      setActive(res.active_count)
     } catch {
       /* noop */
     } finally {
@@ -42,8 +44,6 @@ export default function NewsletterPage() {
     a.click()
     URL.revokeObjectURL(url)
   }
-
-  const active = subscribers.filter((s) => s.is_active).length
 
   return (
     <div className="space-y-5">

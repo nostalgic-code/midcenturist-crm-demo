@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faBoxesStacked, faBagShopping, faEnvelope,
-  faPaperPlane, faPlus, faTriangleExclamation,
+  faPaperPlane, faPlus, faStar,
 } from '@fortawesome/free-solid-svg-icons'
 import { faInstagram } from '@fortawesome/free-brands-svg-icons'
 import { Button } from '@/components/ui/button'
@@ -35,7 +35,7 @@ export default async function DashboardPage() {
       <div className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Products Live"           value={stats?.live_products ?? 0}           iconDef={faBoxesStacked} trend="Updated live" />
         <StatCard label="Orders This Month"       value={stats?.orders_this_month ?? 0}       iconDef={faBagShopping}  trendUp />
-        <StatCard label="Pending Reviews"         value={stats?.pending_reviews ?? 0}         iconDef={faEnvelope}     trend={stats?.pending_reviews ? 'Needs approval' : undefined} />
+        <StatCard label="Unread Enquiries"        value={stats?.unread_enquiries ?? 0}        iconDef={faEnvelope}     trend={stats?.unread_enquiries ? 'Needs a reply' : undefined} />
         <StatCard label="Newsletter Subscribers"  value={stats?.total_subscribers ?? 0}       iconDef={faPaperPlane}   trendUp />
       </div>
 
@@ -61,6 +61,15 @@ export default async function DashboardPage() {
         <Button asChild variant="outline" size="sm">
           <Link href="/enquiries">
             <FontAwesomeIcon icon={faEnvelope} className="mr-1.5 h-3 w-3" />
+            Enquiries
+            {(stats?.unread_enquiries ?? 0) > 0 && (
+              <Badge className="ml-1.5 h-4 px-1.5 text-[9px]">{stats?.unread_enquiries}</Badge>
+            )}
+          </Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/reviews">
+            <FontAwesomeIcon icon={faStar} className="mr-1.5 h-3 w-3" />
             <span className="hidden sm:inline">Pending Reviews</span>
             <span className="sm:hidden">Reviews</span>
             {(stats?.pending_reviews ?? 0) > 0 && (

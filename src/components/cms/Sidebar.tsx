@@ -7,7 +7,7 @@ import { useSession, signOut } from 'next-auth/react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faGauge, faBoxesStacked, faBagShopping, faEnvelope,
-  faClock, faPaperPlane, faGear, faRightFromBracket, faTag,
+  faClock, faPaperPlane, faGear, faRightFromBracket, faTag, faStar,
 } from '@fortawesome/free-solid-svg-icons'
 import { faInstagram } from '@fortawesome/free-brands-svg-icons'
 import { Badge } from '@/components/ui/badge'
@@ -18,7 +18,8 @@ const navItems = [
   { href: '/products',   label: 'Products',        icon: faBoxesStacked },
   { href: '/categories', label: 'Categories',      icon: faTag },
   { href: '/orders',     label: 'Orders',          icon: faBagShopping },
-  // { href: '/enquiries',  label: 'Enquiries',       icon: faEnvelope }, // Disabled for now
+  { href: '/enquiries',  label: 'Enquiries',       icon: faEnvelope },
+  { href: '/reviews',    label: 'Reviews',         icon: faStar },
   { href: '/instagram',  label: 'Instagram Sync',  icon: faInstagram },
   { href: '/upcoming',   label: 'Coming Soon',     icon: faClock },
   { href: '/newsletter', label: 'Newsletter',      icon: faPaperPlane },
