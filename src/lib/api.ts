@@ -2,6 +2,8 @@
 // Admin API calls with Bearer token authentication
 // All functions require a Flask JWT token obtained from POST /api/admin/login
 
+import type { ProductFormData } from '@/types/cms'
+
 const DIRECT_URL = process.env.NEXT_PUBLIC_API_URL || 'https://midcenturist-api.onrender.com'
 
 // On the client, route through Next.js rewrite proxy to avoid CORS;
@@ -124,6 +126,8 @@ export interface Order {
 
 export interface Review {
   id: string
+  product_id: string | null
+  product_name: string | null
   reviewer_name: string
   rating: number
   comment: string | null
@@ -179,7 +183,7 @@ export interface CreateProductPayload {
   instagram_post_id?: string
   instagram_post_url?: string
   price?: number           // creates a default single variant
-  sale_price?: number
+  sale_price?: number | null
   variants?: Array<{
     name?: string
     price: number
@@ -197,6 +201,7 @@ export interface DashboardStats {
   pending_orders: number
   total_subscribers: number
   pending_reviews: number
+  unread_enquiries: number
   drafts_from_instagram: number
 }
 
@@ -299,6 +304,34 @@ export async function adminDeleteProduct(
     token,
     { method: 'DELETE' }
   )
+}
+
+/**
+ * Product form -> API. The form asks for the price customers pay plus an optional
+ * higher "original price"; the API stores price (original) and sale_price (paid).
+ */
+export function toProductPayload(
+  data: ProductFormData,
+  action: 'draft' | 'publish',
+  categories: Category[]
+): CreateProductPayload {
+  const onSale = !!data.originalPrice && data.originalPrice > data.price
+  return {
+    name: data.name,
+    description: data.description,
+    category_id: categories.find((c) => c.name === data.category)?.id,
+    era: data.era,
+    material: data.material,
+    year: data.year,
+    condition: data.condition,
+    status: action === 'publish' ? 'live' : 'draft',
+    badge: data.badge === 'none' ? null : data.badge,
+    is_unique: data.isUnique,
+    instagram_post_id: data.instagramPostId || undefined,
+    instagram_post_url: data.instagramPostUrl || undefined,
+    price: onSale ? data.originalPrice : data.price,
+    sale_price: onSale ? data.price : null,
+  }
 }
 
 // ─── Product Variants — Admin ─────────────────────────────────────────────────
@@ -508,13 +541,15 @@ export async function adminGetSubscribers(
     search?: string
     page?: number
     limit?: number
+    area?: string
   }
-): Promise<{ subscribers: Subscriber[]; total: number; page: number; limit: number }> {
+): Promise<{ subscribers: Subscriber[]; total: number; active_count: number; page: number; limit: number }> {
   const q = new URLSearchParams()
   if (params?.status) q.set('status', params.status)
   if (params?.search) q.set('search', params.search)
   if (params?.page) q.set('page', String(params.page))
   if (params?.limit) q.set('limit', String(params.limit))
+  if (params?.area) q.set('area', params.area)
   return adminFetch(`/api/admin/subscribers?${q}`, token)
 }
 
@@ -527,7 +562,7 @@ export async function adminUnsubscribeContact(
 
 // ─── Upcoming Items — Admin ───────────────────────────────────────────────────
 
-export async function adminGetUpcoming(token: string): Promise<{ items: UpcomingItem[] }> {
+export async function adminGetUpcoming(token: string): Promise<{ upcoming: UpcomingItem[] }> {
   return adminFetch('/api/admin/upcoming', token)
 }
 
@@ -673,11 +708,12 @@ export async function exportOrdersCSV(token?: string): Promise<Blob> {
 export async function getSubscribers(
   token?: string,
   params?: { status?: string; search?: string; page?: number; area?: string }
-): Promise<{ subscribers: Subscriber[]; total: number }> {
-  if (!token) return { subscribers: [], total: 0 }
+): Promise<{ subscribers: Subscriber[]; total: number; active_count: number }> {
+  if (!token) return { subscribers: [], total: 0, active_count: 0 }
   return adminGetSubscribers(token, {
     status: params?.status as 'active' | 'inactive' | undefined,
     search: params?.search,
+    area: params?.area,
     page: params?.page,
   })
 }
@@ -696,7 +732,7 @@ export async function getUpcoming(token?: string): Promise<UpcomingItem[]> {
   if (!token) return []
   try {
     const result = await adminGetUpcoming(token)
-    return (result && result.items) || []
+    return result.upcoming ?? []
   } catch {
     return []
   }

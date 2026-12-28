@@ -4,8 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useSession } from 'next-auth/react'
 import ProductForm from '@/components/cms/ProductForm'
-import { adminCreateProduct, adminGetCategories, adminUploadImage } from '@/lib/api'
-import type { ProductStatus } from '@/lib/api'
+import { adminCreateProduct, adminGetCategories, adminUploadImage, toProductPayload } from '@/lib/api'
 import type { ProductFormData } from '@/types/cms'
 
 export default function NewProductPage() {
@@ -24,34 +23,9 @@ export default function NewProductPage() {
     setError('')
     setLoading(true)
     try {
-      // Fetch categories to find the category ID
-      const categoriesData = await adminGetCategories().catch(() => ({ categories: [] }))
-      const selectedCategory = categoriesData.categories?.find((c: any) => c.name === data.category)
-      
-      // Create the product payload
-      const payload = {
-        name: data.name,
-        description: data.description,
-        category_id: selectedCategory?.id,
-        era: data.era,
-        material: data.material,
-        year: data.year,
-        condition: data.condition,
-        status: (action === 'publish' ? 'live' : 'draft') as ProductStatus,
-        badge: data.badge === 'none' ? null : data.badge,
-        is_featured: false,
-        is_unique: data.isUnique,
-        instagram_post_id: data.instagramPostId || undefined,
-        instagram_post_url: data.instagramPostUrl || undefined,
-        price: data.price,
-      }
-      
-      console.log('Product payload:', payload)
+      const { categories } = await adminGetCategories()
+      const product = await adminCreateProduct(token, toProductPayload(data, action, categories))
 
-      // Create product
-      const product = await adminCreateProduct(token, payload)
-      console.log('Product created:', product)
-      
       // Upload photos if any
       if (data.photos && data.photos.length > 0) {
         console.log(`Uploading ${data.photos.length} photos...`)

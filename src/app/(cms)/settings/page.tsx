@@ -45,8 +45,8 @@ export default function SettingsPage() {
       setPwSuccess('Password changed successfully.')
       setCurrentPw(''); setNewPw(''); setConfirmPw('')
       setTimeout(() => setPwSuccess(''), 3000)
-    } catch {
-      setPwError('Current password is incorrect.')
+    } catch (err: any) {
+      setPwError(err.message || 'Could not change the password.')
     } finally {
       setPwLoading(false)
     }

@@ -14,6 +14,8 @@ export const config = {
     '/products/:path*',
     '/orders/:path*',
     '/enquiries/:path*',
+    '/reviews/:path*',
+    '/categories/:path*',
     '/instagram/:path*',
     '/upcoming/:path*',
     '/newsletter/:path*',

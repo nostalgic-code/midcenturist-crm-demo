@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { useRouter, useParams } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import ProductForm from '@/components/cms/ProductForm'
-import { adminGetProduct, adminUpdateProduct, adminUploadImage } from '@/lib/api'
+import { adminGetCategories, adminGetProduct, adminUpdateProduct, adminUploadImage, toProductPayload } from '@/lib/api'
 import type { ProductFormData } from '@/types/cms'
-import type { Product, ProductStatus } from '@/lib/api'
+import type { Product } from '@/lib/api'
 
 export default function EditProductPage() {
   const router = useRouter()
@@ -38,24 +38,9 @@ export default function EditProductPage() {
     setError('')
     setSaving(true)
     try {
-      const payload = {
-        name: data.name,
-        description: data.description,
-        era: data.era,
-        material: data.material,
-        year: data.year,
-        condition: data.condition,
-        status: (action === 'publish' ? 'live' : 'draft') as ProductStatus,
-        badge: data.badge === 'none' ? null : data.badge,
-        is_unique: data.isUnique,
-        instagram_post_id: data.instagramPostId || undefined,
-        instagram_post_url: data.instagramPostUrl || undefined,
-      }
-      
-      // Update product
-      await adminUpdateProduct(token, id, payload)
-      console.log('Product updated')
-      
+      const { categories } = await adminGetCategories()
+      await adminUpdateProduct(token, id, toProductPayload(data, action, categories))
+
       // Upload new photos if any
       if (data.photos && data.photos.length > 0) {
         console.log(`Uploading ${data.photos.length} new images...`)
@@ -95,8 +80,8 @@ export default function EditProductPage() {
     material:        product.material || '',
     year:            product.year || new Date().getFullYear(),
     condition:       product.condition || 'Excellent',
-    price:           product.variants?.[0]?.price || 0,
-    originalPrice:   product.variants?.[0]?.sale_price || undefined,
+    price:           product.variants?.[0]?.effective_price || 0,
+    originalPrice:   product.variants?.[0]?.on_sale ? product.variants[0].price : undefined,
     description:     product.description || '',
     badge:           product.badge ?? 'none',
     status:          (product.status === 'live' || product.status === 'draft') ? product.status : 'draft',
@@ -121,7 +106,6 @@ export default function EditProductPage() {
             {product.images.map((img, i) => {
               // API now returns full absolute URLs
               const imageUrl = img.url.startsWith('http') ? img.url : `${process.env.NEXT_PUBLIC_API_URL || 'https://midcenturist-api.onrender.com'}${img.url}`
-              console.log(`Image ${i + 1}: ${imageUrl}`)
               return (
                 <div key={img.id} className="relative aspect-square rounded overflow-hidden bg-brand-off border border-brand-rule">
                   <img 

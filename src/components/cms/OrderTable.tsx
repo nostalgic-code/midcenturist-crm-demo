@@ -22,6 +22,11 @@ const STATUS_VARIANT: Record<Order['status'], 'default' | 'secondary' | 'outline
 
 const ORDER_STATUSES: Order['status'][] = ['pending', 'confirmed', 'paid', 'shipped', 'collected', 'delivered', 'cancelled']
 
+function formatAddress(address: Order['shipping_address']): string {
+  const a = address as Record<string, string | undefined>
+  return [a.address_line1, a.city, a.province, a.postal_code].filter(Boolean).join(', ')
+}
+
 interface OrderTableProps {
   orders: Order[]
   onStatusChange: (id: string, status: Order['status']) => Promise<void>
@@ -95,7 +100,7 @@ export default function OrderTable({ orders, onStatusChange }: OrderTableProps) 
                         <ul className="space-y-1">
                           {order.items.map((item, idx) => (
                             <li key={idx} className="flex justify-between text-sm">
-                              <span>{(item.product_snapshot?.name as string) ?? 'Product'} {item.quantity > 1 ? `×${item.quantity}` : ''}</span>
+                              <span>{(item.product_snapshot?.product_name as string) ?? 'Product'} {item.quantity > 1 ? `×${item.quantity}` : ''}</span>
                               <span className="text-muted-foreground">R{item.line_total.toLocaleString()}</span>
                             </li>
                           ))}
@@ -103,7 +108,7 @@ export default function OrderTable({ orders, onStatusChange }: OrderTableProps) 
                         {order.shipping_address && (
                           <div>
                             <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground mb-1">Ship to</p>
-                            <p className="text-sm">{JSON.stringify(order.shipping_address)}</p>
+                            <p className="text-sm">{formatAddress(order.shipping_address)}</p>
                           </div>
                         )}
                         {order.notes && (

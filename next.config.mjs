@@ -1,18 +1,24 @@
+const apiUrl = new URL(process.env.NEXT_PUBLIC_API_URL || 'https://midcenturist-api.onrender.com')
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '**.amazonaws.com' },
       { protocol: 'https', hostname: 'res.cloudinary.com' },
-      { protocol: 'https', hostname: 'midcenturist-api.onrender.com' },
+      // The API this build points at, including http://localhost while testing
+      {
+        protocol: apiUrl.protocol.slice(0, -1),
+        hostname: apiUrl.hostname,
+        port: apiUrl.port,
+      },
     ],
   },
   async rewrites() {
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://midcenturist-api.onrender.com'
     return [
       {
         source: '/api/proxy/:path*',
-        destination: `${apiUrl}/api/:path*`,
+        destination: `${apiUrl.origin}/api/:path*`,
       },
     ]
   },

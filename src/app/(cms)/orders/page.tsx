@@ -40,7 +40,8 @@ export default function OrdersPage() {
   }
 
   const handleExport = async () => {
-    const blob = await exportOrdersCSV()
+    if (!token) return
+    const blob = await exportOrdersCSV(token)
     const url  = URL.createObjectURL(blob)
     const a    = document.createElement('a')
     a.href     = url
@@ -60,8 +61,10 @@ export default function OrdersPage() {
           <option value="">All Statuses</option>
           <option value="pending">Pending</option>
           <option value="confirmed">Confirmed</option>
+          <option value="paid">Paid</option>
           <option value="shipped">Shipped</option>
           <option value="collected">Collected</option>
+          <option value="delivered">Delivered</option>
           <option value="cancelled">Cancelled</option>
         </select>
 

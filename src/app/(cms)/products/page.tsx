@@ -5,18 +5,8 @@ import { useSession } from 'next-auth/react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faSearch, faChevronLeft, faChevronRight } from '@fortawesome/free-solid-svg-icons'
 import ProductTable from '@/components/cms/ProductTable'
-import { adminGetProducts, adminMarkSold, adminDeleteProduct } from '@/lib/api'
-import type { Product } from '@/lib/api'
-
-const CATEGORIES = [
-  'All',
-  'Seating',
-  'Sideboards & Storage',
-  'Lighting',
-  'Coffee & Side Tables',
-  'Bedroom',
-  'Home Décor',
-]
+import { adminGetCategories, adminGetProducts, adminMarkSold, adminDeleteProduct } from '@/lib/api'
+import type { Category, Product } from '@/lib/api'
 
 const PAGE_SIZE = 20
 
@@ -29,6 +19,7 @@ export default function ProductsPage() {
   const [search, setSearch]     = useState('')
   const [status, setStatus]     = useState('')
   const [category, setCategory] = useState('')
+  const [categories, setCategories] = useState<Category[]>([])
   const [sort, setSort]         = useState('newest')
   const [confirm, setConfirm]   = useState<{ action: 'sold' | 'delete'; id: string } | null>(null)
 
@@ -38,7 +29,7 @@ export default function ProductsPage() {
     if (!token) return
     setLoading(true)
     try {
-      const res = await adminGetProducts(token, { search, status: (status as any) || undefined, category: category === 'All' ? '' : category, sort: (sort as any), page })
+      const res = await adminGetProducts(token, { search, status: (status as any) || undefined, category, sort: (sort as any), page })
       setProducts(res.products)
       setTotal(res.total)
     } catch {
@@ -49,6 +40,10 @@ export default function ProductsPage() {
   }, [search, status, category, sort, page, token])
 
   useEffect(() => { load() }, [load])
+
+  useEffect(() => {
+    adminGetCategories().then((res) => setCategories(res.categories)).catch(() => setCategories([]))
+  }, [])
 
   const handleMarkSold = (id: string) => setConfirm({ action: 'sold', id })
   const handleDelete   = (id: string) => setConfirm({ action: 'delete', id })
@@ -95,7 +90,8 @@ export default function ProductsPage() {
           onChange={(e) => { setCategory(e.target.value); setPage(1) }}
           className="rounded border border-brand-rule px-3 py-2 text-sm outline-none focus:border-brand-black"
         >
-          {CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
+          <option value="">All Categories</option>
+          {categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}
         </select>
 
         <select
@@ -104,9 +100,9 @@ export default function ProductsPage() {
           className="rounded border border-brand-rule px-3 py-2 text-sm outline-none focus:border-brand-black"
         >
           <option value="newest">Newest</option>
-          <option value="price-desc">Price: High–Low</option>
-          <option value="price-asc">Price: Low–High</option>
-          <option value="name-asc">Name A–Z</option>
+          <option value="price-high">Price: High–Low</option>
+          <option value="price-low">Price: Low–High</option>
+          <option value="name">Name A–Z</option>
         </select>
 
         <span className="ml-auto text-xs text-brand-muted">{total} product{total !== 1 ? 's' : ''}</span>
@@ -145,12 +141,12 @@ export default function ProductsPage() {
           <div className="absolute inset-0 bg-black/30" onClick={() => setConfirm(null)} />
           <div className="relative z-10 w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
             <h3 className="font-serif text-lg font-semibold text-brand-black">
-              {confirm.action === 'sold' ? 'Mark as Sold?' : 'Delete Product?'}
+              {confirm.action === 'sold' ? 'Mark as Sold?' : 'Remove Product?'}
             </h3>
             <p className="mt-2 text-sm text-brand-muted">
               {confirm.action === 'sold'
                 ? 'This will mark the product as sold and start the 30-day auto-archive countdown.'
-                : 'This action cannot be undone. The product and its images will be permanently deleted.'}
+                : 'This takes the product off the website. It stays here under Archived, so you can publish it again later.'}
             </p>
             <div className="mt-5 flex justify-end gap-3">
               <button
@@ -165,7 +161,7 @@ export default function ProductsPage() {
                   confirm.action === 'delete' ? 'bg-status-arch hover:bg-red-700' : 'bg-brand-black hover:bg-brand-black/80'
                 }`}
               >
-                {confirm.action === 'sold' ? 'Mark as Sold' : 'Delete'}
+                {confirm.action === 'sold' ? 'Mark as Sold' : 'Remove'}
               </button>
             </div>
           </div>

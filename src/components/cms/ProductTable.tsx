@@ -56,7 +56,7 @@ export default function ProductTable({ products, onMarkSold, onDelete }: Product
                 <TableCell>
                   <div className="relative h-11 w-11 rounded-md overflow-hidden bg-muted">
                     {imageUrl && (
-                      <Image src={imageUrl} alt={product.name} fill className="object-cover" />
+                      <Image src={imageUrl} alt={product.name} fill sizes="44px" className="object-cover" />
                     )}
                   </div>
                 </TableCell>
